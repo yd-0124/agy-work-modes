@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工作模式</title>
+<style>
+  :root {
+    --bg-primary: var(--color-background-primary, #ffffff);
+    --bg-secondary: var(--color-background-secondary, #f6f7f9);
+    --bg-tertiary: var(--color-background-tertiary, #eef0f4);
+    --text-primary: var(--color-text-primary, #181a1f);
+    --text-secondary: var(--color-text-secondary, #5c6370);
+    --text-tertiary: var(--color-text-tertiary, #848b99);
+    --border-primary: var(--color-border-primary, #e2e5ec);
+    --font-main: var(--font-sans, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+    --accent-normal: #0284c7;
+    --accent-normal-bg: rgba(2, 132, 199, 0.10);
+    --accent-efficient: #059669;
+    --accent-efficient-bg: rgba(5, 150, 105, 0.11);
+    --accent-lite: #d97706;
+    --accent-lite-bg: rgba(217, 119, 6, 0.11);
+    --status-ok: #059669;
+    --status-warn: #d97706;
+    --status-err: #dc2626;
+    --current-accent: var(--accent-efficient);
+    --current-accent-bg: var(--accent-efficient-bg);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-primary: var(--color-background-primary, #13161c);
+      --bg-secondary: var(--color-background-secondary, #1b2029);
+      --bg-tertiary: var(--color-background-tertiary, #252b37);
+      --text-primary: var(--color-text-primary, #f3f4f6);
+      --text-secondary: var(--color-text-secondary, #a3acb9);
+      --text-tertiary: var(--color-text-tertiary, #778091);
+      --border-primary: var(--color-border-primary, #2c3342);
+      --accent-normal: #38bdf8;
+      --accent-normal-bg: rgba(56, 189, 248, 0.15);
+      --accent-efficient: #10b981;
+      --accent-efficient-bg: rgba(16, 185, 129, 0.16);
+      --accent-lite: #f59e0b;
+      --accent-lite-bg: rgba(245, 158, 11, 0.16);
+      --status-ok: #34d399;
+      --status-warn: #fbbf24;
+      --status-err: #f87171;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg-primary: var(--color-background-primary, #13161c);
+    --bg-secondary: var(--color-background-secondary, #1b2029);
+    --bg-tertiary: var(--color-background-tertiary, #252b37);
+    --text-primary: var(--color-text-primary, #f3f4f6);
+    --text-secondary: var(--color-text-secondary, #a3acb9);
+    --text-tertiary: var(--color-text-tertiary, #778091);
+    --border-primary: var(--color-border-primary, #2c3342);
+    --accent-normal: #38bdf8;
+    --accent-normal-bg: rgba(56, 189, 248, 0.15);
+    --accent-efficient: #10b981;
+    --accent-efficient-bg: rgba(16, 185, 129, 0.16);
+    --accent-lite: #f59e0b;
+    --accent-lite-bg: rgba(245, 158, 11, 0.16);
+    --status-ok: #34d399;
+    --status-warn: #fbbf24;
+    --status-err: #f87171;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 840px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--current-accent);
+    box-shadow: 0 0 0 4px var(--current-accent-bg);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--current-accent);
+    background: var(--current-accent-bg);
+    border: 1px solid var(--current-accent);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+  .btn-ghost:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+    padding: 15px 16px;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .panel-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .slider-wrap {
+    padding: 4px 2px 2px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--current-accent);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .slider-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .slider-labels span:nth-child(2) { text-align: center; }
+  .slider-labels span:nth-child(3) { text-align: right; }
+  .slider-labels span.active {
+    color: var(--current-accent);
+    font-weight: 600;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    text-align: left;
+    background: var(--bg-primary);
+    border: 1.5px solid var(--border-primary);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card:hover:not(:disabled) { border-color: var(--text-tertiary); }
+  .card:disabled { opacity: 0.7; cursor: wait; }
+
+  .card.active-normal {
+    border-color: var(--accent-normal);
+    background: var(--accent-normal-bg);
+  }
+  .card.active-efficient {
+    border-color: var(--accent-efficient);
+    background: var(--accent-efficient-bg);
+  }
+  .card.active-lite {
+    border-color: var(--accent-lite);
+    background: var(--accent-lite-bg);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .card-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+  }
+
+  .card-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  .card-bullets {
+    margin: 2px 0 0;
+    padding-left: 16px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .toggle-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border-primary);
+    border-radius: 999px;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    top: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+  .switch input:checked + .switch-slider {
+    background: var(--current-accent);
+  }
+  .switch input:checked + .switch-slider::before {
+    transform: translateX(18px);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    border: 1px solid var(--border-primary);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:disabled { opacity: 0.6; cursor: wait; }
+
+  .chip.selected {
+    border-color: var(--accent-lite);
+    background: var(--accent-lite-bg);
+    color: var(--accent-lite);
+    font-weight: 600;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-top: 10px;
+    margin-top: 10px;
+    border-top: 1px solid var(--border-primary);
+  }
+
+  .status-pill-ok { color: var(--status-ok); font-weight: 500; }
+  .status-pill-warn { color: var(--status-warn); font-weight: 500; }
+  .status-pill-err { color: var(--status-err); font-weight: 600; }
+
+  details summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    user-select: none;
+  }
+
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 280px;
+    overflow: auto;
+  }
+
+  .diag-grid {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    font-size: 12px;
+  }
+  .diag-k { color: var(--text-tertiary); }
+  .diag-v { color: var(--text-primary); word-break: break-all; }
+
+  .toast {
+    font-size: 12px;
+    color: var(--current-accent);
+    min-height: 18px;
+  }
+  .toast.err { color: var(--status-err); }
+</style>
+</head>
+<body>
+<div class="container" id="appRoot">
+  <div class="header">
+    <div class="title-wrap">
+      <span class="status-dot" id="statusDot"></span>
+      <h1>工作模式</h1>
+      <span class="badge" id="modeBadge">加载中...</span>
+    </div>
+    <button class="btn-ghost" id="refreshBtn" type="button">刷新状态</button>
+  </div>
+
+  <div class="panel">
+    <div class="slider-header">
+      <span class="panel-title">快速切换（点击卡片或拖动滑块）</span>
+      <span class="toast" id="toastMsg"></span>
+    </div>
+    <div class="slider-wrap">
+      <input type="range" id="modeSlider" min="0" max="2" step="1" value="1" aria-label="工作模式滑块" />
+      <div class="slider-labels">
+        <span id="lbl-normal">常规模式</span>
+        <span id="lbl-efficient">高效模式</span>
+        <span id="lbl-lite">轻量化模式</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <button type="button" class="card" id="card-normal" data-mode="normal">
+      <div class="card-top">
+        <span class="card-name">常规模式</span>
+        <span class="card-tag">按任务安排</span>
+      </div>
+      <p class="card-desc">按任务与项目要求安排调查、执行和验证。</p>
+      <ul class="card-bullets">
+        <li>适用项目原有流程</li>
+        <li>恢复此面板暂关的插件</li>
+      </ul>
+    </button>
+
+    <button type="button" class="card" id="card-efficient" data-mode="efficient">
+      <div class="card-top">
+        <span class="card-name">高效模式</span>
+        <span class="card-tag">推荐默认</span>
+      </div>
+      <p class="card-desc">先定位范围，合并相关读取和检查，保留必要的核验。</p>
+      <ul class="card-bullets">
+        <li>优先完成范围内的改动</li>
+        <li>按改动影响安排检查</li>
+      </ul>
+    </button>
+
+    <button type="button" class="card" id="card-lite" data-mode="lite">
+      <div class="card-top">
+        <span class="card-name">轻量化模式</span>
+        <span class="card-tag">简洁执行</span>
+      </div>
+      <p class="card-desc">适合小任务和简短问答，优先采用直接的执行路径。</p>
+      <ul class="card-bullets">
+        <li>按需读取资料，简短汇报结果</li>
+        <li>可选暂关已选插件</li>
+      </ul>
+    </button>
+  </div>
+
+  <div class="panel">
+    <div class="toggle-row">
+      <div>
+        <div class="panel-title">轻量化模式联动停用插件</div>
+        <div class="panel-sub">启用后会修改 AGY 的全局插件开关。移出清单或切回其他模式时恢复选中插件的原状态。</div>
+      </div>
+      <div class="toggle-actions">
+        <button class="btn-ghost" id="resetPluginsBtn" type="button">恢复默认</button>
+        <label class="switch" title="切换插件联动">
+          <input type="checkbox" id="managePluginsToggle" />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="chips" id="pluginChips"></div>
+    <div class="status-bar">
+      <span id="pluginStatus">插件状态：待同步</span>
+      <span>规则下轮热生效 · 插件开关新开会话或重启后生效</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>查看当前工作模式规则</summary>
+      <pre id="rulesPreview">加载中...</pre>
+    </details>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>运行诊断与健康状态</summary>
+      <div class="diag-grid" id="diagGrid"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  const MODE_ORDER = ['normal', 'efficient', 'lite'];
+  const RPC_TIMEOUT_MS = 10000;
+  const MODE_META = {
+    normal: { label: '常规模式', accent: 'var(--accent-normal)', bg: 'var(--accent-normal-bg)' },
+    efficient: { label: '高效模式', accent: 'var(--accent-efficient)', bg: 'var(--accent-efficient-bg)' },
+    lite: { label: '轻量化模式', accent: 'var(--accent-lite)', bg: 'var(--accent-lite-bg)' }
+  };
+
+  let currentState = {
+    mode: 'efficient',
+    managePlugins: false,
+    litePlugins: [],
+    installedPlugins: [],
+    disabledSavedCount: 0,
+    pluginSync: 'idle',
+    pluginCount: 0,
+    pluginError: '',
+    activeRulesPreview: '',
+    diagnostics: {}
+  };
+  let busy = false;
+  let receivedInitialResult = false;
+  let nextRpcId = 1;
+  const pendingRpc = new Map();
+
+  const elRoot = document.getElementById('appRoot');
+  const elBadge = document.getElementById('modeBadge');
+  const elSlider = document.getElementById('modeSlider');
+  const elToast = document.getElementById('toastMsg');
+  const elToggle = document.getElementById('managePluginsToggle');
+  const elChips = document.getElementById('pluginChips');
+  const elPluginStatus = document.getElementById('pluginStatus');
+  const elRulesPreview = document.getElementById('rulesPreview');
+  const elDiagGrid = document.getElementById('diagGrid');
+  const elRefresh = document.getElementById('refreshBtn');
+  const elResetPlugins = document.getElementById('resetPluginsBtn');
+
+  function setToast(text, isError) {
+    elToast.textContent = text || '';
+    elToast.classList.toggle('err', Boolean(isError));
+  }
+
+  function setBusy(flag) {
+    busy = Boolean(flag);
+    elSlider.disabled = busy;
+    elToggle.disabled = busy;
+    elRefresh.disabled = busy;
+    elResetPlugins.disabled = busy;
+    for (const m of MODE_ORDER) {
+      document.getElementById('card-' + m).disabled = busy;
+    }
+    for (const chip of elChips.querySelectorAll('button.chip')) {
+      chip.disabled = busy;
+    }
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return;
+    if (ctx.theme === 'dark' || ctx.theme === 'light') {
+      document.documentElement.setAttribute('data-theme', ctx.theme);
+    }
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === 'object') {
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof k === 'string' && typeof v === 'string') {
+          document.documentElement.style.setProperty(k.startsWith('--') ? k : '--' + k, v);
+        }
+      }
+    }
+  }
+
+  function postRpc(payload) {
+    window.parent.postMessage(payload, '*');
+  }
+
+  function callRpc(method, params) {
+    const id = nextRpcId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (pendingRpc.has(id)) {
+          pendingRpc.delete(id);
+          reject(new Error('请求超时（' + Math.round(RPC_TIMEOUT_MS / 1000) + 's），请点击刷新重试'));
+        }
+      }, RPC_TIMEOUT_MS);
+
+      pendingRpc.set(id, {
+        resolve: (val) => { clearTimeout(timer); resolve(val); },
+        reject: (err) => { clearTimeout(timer); reject(err); }
+      });
+      postRpc({ jsonrpc: '2.0', id, method, params: params || {} });
+    });
+  }
+
+  async function callServerTool(name, args) {
+    const res = await callRpc('tools/call', { name, arguments: args || {} });
+    if (res && res.isError) {
+      const txt = (res.content && res.content[0] && res.content[0].text) || '操作失败';
+      throw new Error(txt);
+    }
+    return res;
+  }
+
+  function resolvePluginStatus(st) {
+    const code = String(st.pluginSync || 'idle');
+    const detail = st.pluginError ? '（' + st.pluginError + '）' : '';
+
+    if (code === 'disabled') {
+      return {
+        cls: 'status-pill-ok',
+        text: '插件状态：' + (st.pluginError || ('已停用 ' + st.pluginCount + ' 个闲置领域插件'))
+      };
+    }
+    if (code === 'restored') {
+      return {
+        cls: 'status-pill-ok',
+        text: '插件状态：已按切换前原状态恢复领域插件（变更 ' + st.pluginCount + ' 项）'
+      };
+    }
+    if (code === 'skipped_permission') {
+      return {
+        cls: 'status-pill-warn',
+        text: '插件状态：未改写 config.json，仅已切换规则' + detail
+      };
+    }
+    if (code === 'config_missing') {
+      return {
+        cls: 'status-pill-warn',
+        text: '插件状态：未找到 config.json' + detail
+      };
+    }
+    if (code === 'config_conflict' || code === 'recovery_pending') {
+      return {
+        cls: 'status-pill-warn',
+        text: '插件状态：' + st.pluginError
+      };
+    }
+    if (code === 'config_invalid' || code === 'config_invalid_plugins' || code.startsWith('read_error:') || code.startsWith('write_error:')) {
+      return {
+        cls: 'status-pill-err',
+        text: '插件同步异常 [' + code + ']' + detail
+      };
+    }
+    if (st.mode === 'lite' && st.disabledSavedCount > 0) {
+      return {
+        cls: 'status-pill-ok',
+        text: '插件状态：当前已暂关 ' + st.disabledSavedCount + ' 个闲置领域插件'
+      };
+    }
+    return {
+      cls: '',
+      text: '插件状态：保持常规开启（切入轻量化时可自动暂关）'
+    };
+  }
+
+  function renderDiagnostics(st) {
+    const d = st.diagnostics || {};
+    const rows = [
+      ['服务端版本', st.serverVersion || '-'],
+      ['最后更新', st.updatedAt || '-'],
+      ['Python 版本', d.pythonVersion || '-'],
+      ['AGY 全局配置', d.configWritable ? '可写' : '不可写'],
+      ['原始备份 (.orig.bak)', d.origBackupExists === true ? '已保护保留' : (d.origBackupExists === false ? '首次修改前将自动创建' : '不可读')],
+      ['热切换 Hook', d.hookExists ? '已就绪' : '缺失']
+    ];
+    elDiagGrid.innerHTML = '';
+    for (const [k, v] of rows) {
+      const kEl = document.createElement('div');
+      kEl.className = 'diag-k';
+      kEl.textContent = k;
+      const vEl = document.createElement('div');
+      vEl.className = 'diag-v';
+      vEl.textContent = String(v);
+      elDiagGrid.appendChild(kEl);
+      elDiagGrid.appendChild(vEl);
+    }
+  }
+
+  function render(st, toastText, isError) {
+    if (!st || typeof st !== 'object') return;
+    currentState = Object.assign({}, currentState, st);
+    const mode = MODE_META[currentState.mode] ? currentState.mode : 'efficient';
+    const meta = MODE_META[mode];
+
+    document.documentElement.style.setProperty('--current-accent', meta.accent);
+    document.documentElement.style.setProperty('--current-accent-bg', meta.bg);
+
+    elBadge.textContent = meta.label;
+    elSlider.value = String(MODE_ORDER.indexOf(mode));
+    elToggle.checked = Boolean(currentState.managePlugins);
+    elRulesPreview.textContent = currentState.activeRulesPreview || '(无规则内容)';
+
+    const ps = resolvePluginStatus(currentState);
+    elPluginStatus.className = ps.cls;
+    elPluginStatus.textContent = ps.text;
+
+    for (const m of MODE_ORDER) {
+      const card = document.getElementById('card-' + m);
+      const lbl = document.getElementById('lbl-' + m);
+      card.classList.remove('active-normal', 'active-efficient', 'active-lite');
+      lbl.classList.remove('active');
+      if (m === mode) {
+        card.classList.add('active-' + m);
+        lbl.classList.add('active');
+      }
+    }
+
+    const liteSet = new Set(Array.isArray(currentState.litePlugins) ? currentState.litePlugins : []);
+    const allPlugins = Array.isArray(currentState.installedPlugins) && currentState.installedPlugins.length
+      ? currentState.installedPlugins
+      : Array.from(liteSet).sort();
+
+    elChips.innerHTML = '';
+    for (const pid of allPlugins) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (liteSet.has(pid) ? ' selected' : '');
+      btn.textContent = (liteSet.has(pid) ? '✓ ' : '') + pid;
+      btn.title = liteSet.has(pid) ? '点击移出轻量化暂关列表' : '点击加入轻量化暂关列表';
+      btn.disabled = busy;
+      btn.addEventListener('click', () => {
+        if (busy) return;
+        const nextSet = new Set(currentState.litePlugins || []);
+        if (nextSet.has(pid)) nextSet.delete(pid);
+        else nextSet.add(pid);
+        submitUpdate({ litePlugins: Array.from(nextSet).sort() }, '已更新轻量化插件清单');
+      });
+      elChips.appendChild(btn);
+    }
+
+    renderDiagnostics(currentState);
+
+    if (toastText !== undefined) {
+      setToast(toastText, isError);
+    }
+    reportSize();
+  }
+
+  async function submitUpdate(patch, successMsg) {
+    if (busy) return;
+    setBusy(true);
+    setToast('切换中...', false);
+    try {
+      const res = await callServerTool('app_set_mode', patch);
+      if (res && res.structuredContent) {
+        render(res.structuredContent, successMsg || ('已切换至' + res.structuredContent.modeLabel), false);
+      }
+    } catch (err) {
+      setToast('失败：' + (err && err.message ? err.message : String(err)), true);
+      // Roll back slider & toggle visual state to last known server state.
+      render(currentState);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetLitePlugins() {
+    if (busy) return;
+    setBusy(true);
+    setToast('正在恢复默认清单...', false);
+    try {
+      const res = await callServerTool('app_reset_lite_plugins', {});
+      if (res && res.structuredContent) {
+        render(res.structuredContent, '已清空轻量化插件清单', false);
+      }
+    } catch (err) {
+      setToast('重置失败：' + (err && err.message ? err.message : String(err)), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshStatus() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await callServerTool('app_get_mode_status', {});
+      if (res && res.structuredContent) {
+        render(res.structuredContent, '状态已同步', false);
+      }
+    } catch (err) {
+      setToast('读取失败：' + (err && err.message ? err.message : String(err)), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  let resizeRaf = 0;
+  let lastW = 0;
+  let lastH = 0;
+  function reportSize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const rect = elRoot.getBoundingClientRect();
+      const w = Math.ceil(rect.width + 40);
+      const h = Math.min(800, Math.max(220, Math.ceil(rect.height + 44)));
+      if (w !== lastW || h !== lastH) {
+        lastW = w;
+        lastH = h;
+        postRpc({
+          jsonrpc: '2.0',
+          method: 'ui/notifications/size-changed',
+          params: { width: w, height: h }
+        });
+      }
+    });
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => reportSize());
+    ro.observe(elRoot);
+  }
+
+  for (const m of MODE_ORDER) {
+    document.getElementById('card-' + m).addEventListener('click', () => {
+      submitUpdate({ mode: m }, '已切换至' + MODE_META[m].label);
+    });
+  }
+
+  elSlider.addEventListener('change', () => {
+    const idx = Math.max(0, Math.min(2, Math.round(Number(elSlider.value))));
+    const m = MODE_ORDER[idx];
+    if (m) submitUpdate({ mode: m }, '已切换至' + MODE_META[m].label);
+  });
+
+  elToggle.addEventListener('change', () => {
+    submitUpdate({ managePlugins: Boolean(elToggle.checked) }, '已更新插件联动设置');
+  });
+
+  elRefresh.addEventListener('click', () => { refreshStatus(); });
+  elResetPlugins.addEventListener('click', () => { resetLitePlugins(); });
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+
+    if (msg.method === 'ping' && msg.id !== undefined) {
+      postRpc({ jsonrpc: '2.0', id: msg.id, result: {} });
+      return;
+    }
+
+    if (msg.id !== undefined && pendingRpc.has(msg.id)) {
+      const { resolve, reject } = pendingRpc.get(msg.id);
+      pendingRpc.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || 'RPC Error'));
+      else resolve(msg.result);
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/host-context-changed') {
+      applyHostContext(msg.params);
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/tool-input') {
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/tool-cancelled') {
+      setBusy(false);
+      setToast('操作已取消', true);
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/tool-result') {
+      receivedInitialResult = true;
+      const sc = msg.params && msg.params.structuredContent;
+      if (sc) render(sc, '', false);
+      return;
+    }
+  });
+
+  async function init() {
+    try {
+      const initRes = await callRpc('ui/initialize', {
+        appInfo: { name: 'AGY Work Modes', version: '2.0.1' },
+        appCapabilities: {},
+        protocolVersion: '2026-01-26'
+      });
+      if (initRes && initRes.hostContext) {
+        applyHostContext(initRes.hostContext);
+      }
+      postRpc({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
+      reportSize();
+      setTimeout(() => {
+        if (!receivedInitialResult) {
+          refreshStatus();
+        }
+      }, 350);
+    } catch (err) {
+      setToast('初始化失败：' + (err && err.message ? err.message : String(err)), true);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
