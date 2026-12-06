@@ -2,12 +2,12 @@
 
 **Windows preview · v2.0.1**
 
-Antigravity 桌面端的工作模式面板。常规、高效和轻量化三档会向下一次模型调用提供不同的工作规则。轻量化还可暂关你选中的插件，切回后恢复原有开关状态。
+Antigravity 桌面端的工作模式面板。**高效模式以工作质量为前提**，通过收敛任务范围、合并相关读取、复用工具并保留必要检查，减少冗余操作，提升 Token 使用效率。面板提供常规、高效和轻量化三档，轻量化还可暂关你选中的插件，切回后恢复原有开关状态。
 
 | 模式 | 适用任务 |
 | --- | --- |
 | 常规 | 按项目原有流程工作 |
-| 高效 | 日常维护、改稿和代码变更，先收敛范围并核验结果 |
+| 高效 | 日常维护、改稿和代码变更，减少冗余读取与操作，保留与任务相匹配的检查 |
 | 轻量化 | 简短问答或小改动，采用直接的执行路径 |
 
 模式通过 AGY 的 PreInvocation 钩子提供工作指引。推理模型、权限与额度由 Antigravity 管理。插件联动默认关闭，清单初始为空。启用后，联动会改当前本机配置的**全局**插件开关，已有会话的工具列表可能要在新会话中刷新。
@@ -68,6 +68,6 @@ python -m unittest discover -s tests -v
 
 ## English summary
 
-AGY Work Modes is a Windows preview for Google Antigravity Desktop. Use Normal, Efficient or Lite to provide a different work profile to the agent. Lite can temporarily pause selected plugins in the local AGY profile. Plugin switching starts off, and switching back restores the selected plugins' prior settings.
+AGY Work Modes is a Windows preview for Google Antigravity Desktop. Its Efficient profile aims to save tokens while preserving task-appropriate checks by batching related reads and reusing tools. Use Normal, Efficient or Lite to provide a different work profile to the agent. Lite can temporarily pause selected plugins in the local AGY profile. Plugin switching starts off, and switching back restores the selected plugins' prior settings.
 
 Install the folder from Antigravity Customizations, with Python 3.10+ available via PATH or `AGY_PYTHON_EXE`. Turn off plugin switching before updating or uninstalling, or run the restoration command above. See the version notes for verification coverage.
