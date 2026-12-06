@@ -1,0 +1,11 @@
+{
+  "work-mode-context": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "scripts\\run_python.cmd scripts\\mode_sync_hook.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

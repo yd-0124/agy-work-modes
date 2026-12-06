@@ -1,0 +1,10 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-work-modes",
+  "displayName": "AGY Work Modes",
+  "version": "2.0.1",
+  "description": "Switch between three work styles in Antigravity Desktop on Windows. Optionally pause selected plugins in Lite mode and restore their prior settings when switching back.",
+  "logo": "assets/icon.svg",
+  "author": { "name": "yd-0124", "url": "https://github.com/yd-0124" },
+  "repository": "https://github.com/yd-0124/agy-work-modes"
+}

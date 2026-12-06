@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.zip
+.venv/
+.pytest_cache/
+.env
+.env.*
+mode_state.json
+lite_plugins.json
+.plugin-sync.json
+.session_modes.json
+*.bak
+*.tmp

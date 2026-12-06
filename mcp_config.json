@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "modes": {
+      "command": "cmd.exe",
+      "cwd": "${PLUGIN_ROOT}",
+      "args": ["/d", "/c", "scripts\\run_python.cmd", "scripts\\mode_mcp_server.py"]
+    }
+  }
+}
