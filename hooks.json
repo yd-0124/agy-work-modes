@@ -7,5 +7,28 @@
         "timeout": 5
       }
     ]
+  },
+  "work-mode-reads": {
+    "PreToolUse": [
+      {
+        "matcher": "^read_file$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "scripts\\run_python.cmd scripts\\read_offload_guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "work-mode-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "scripts\\run_python.cmd scripts\\stop_hook.py",
+        "timeout": 10
+      }
+    ]
   }
 }

@@ -133,28 +133,40 @@ def sanitize_plugin_list(raw_plugins: Any) -> list[str]:
     return cleaned
 
 
+def valid_state(data):
+    if not isinstance(data, dict) or not isinstance(data.get("mode"), str) or data["mode"] not in VALID_MODES:
+        return False
+    saved = data.get("savedPluginStates")
+    return (type(data.get("managePlugins")) is bool and isinstance(saved, dict)
+            and all(PLUGIN_ID_RE.fullmatch(k) and k not in CORE_PROTECTED_PLUGINS
+                    and (type(v) is bool or v == "__ABSENT__") for k, v in saved.items()))
+
+
 def load_state() -> dict[str, Any]:
-    state = json.loads(STATE_FILE.read_bytes()) if STATE_FILE.exists() else {}
-    if not isinstance(state, dict):
-        raise ValueError("工作模式状态文件不是 JSON 对象，已保留原文件")
-    mode = state.get("mode", "efficient")
-    if not isinstance(mode, str) or mode not in VALID_MODES:
-        mode = "efficient"
-    saved = state.get("savedPluginStates", {})
-    if not isinstance(saved, dict):
-        raise ValueError("插件恢复记录格式无效，已保留原文件")
-    last_sync = state.get("lastPluginSync")
-    return {
-        "mode": mode,
-        "managePlugins": state.get("managePlugins") is True,
-        "updatedAt": str(state.get("updatedAt", "")),
-        "savedPluginStates": saved,
-        "lastPluginSync": last_sync if isinstance(last_sync, dict) else {},
-    }
+    backup = STATE_FILE.with_name(".mode_recovery.json")
+    if not STATE_FILE.exists() and not backup.exists():
+        return dict(mode="efficient", managePlugins=False, updatedAt="",
+                    savedPluginStates={}, lastPluginSync={})
+    state = read_json(STATE_FILE, None)
+    other = read_json(backup, None)
+    if not valid_state(state) or (valid_state(other) and other["savedPluginStates"]
+                                  and not state["savedPluginStates"] and
+                                  other.get("updatedAt") == state.get("updatedAt")):
+        if not valid_state(other):
+            raise ValueError("状态及备用记录不可用，已保留原文件并暂停切换")
+        state = other
+        state["lastPluginSync"] = {"code":"snapshot_recovered", "detail":"已从备用记录读取插件状态"}
+    state.setdefault("updatedAt", "")
+    state.setdefault("lastPluginSync", {})
+    return state
 
 
 def write_state(state: dict[str, Any]) -> None:
-    atomic_write_text(STATE_FILE, json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+    if not valid_state(state):
+        raise ValueError("Invalid plugin recovery data")
+    text = json.dumps(state, ensure_ascii=False, indent=2) + "\n"
+    atomic_write_text(STATE_FILE.with_name(".mode_recovery.json"), text)
+    atomic_write_text(STATE_FILE, text)
 
 
 def load_lite_plugins() -> list[str]:
@@ -185,6 +197,25 @@ def rules_text(mode: str) -> str:
     base_text = (MODES_DIR / "base_safety.md").read_text(encoding="utf-8").strip()
     _, mode_filename = VALID_MODES[mode]
     mode_text = (MODES_DIR / mode_filename).read_text(encoding="utf-8").strip()
+    import preferences
+    options = preferences.load()
+    if mode != "normal" and options["offloadEnabled"]:
+        limit = 5 if mode == "efficient" else 2
+        mode_text += (
+            "\n\nFor independent high-volume research, batch visual reviews and large file analysis, "
+            "use available subagents when appropriate and permitted. Keep small tasks and decisions that "
+            "depend on the user's intent in the main conversation. Define scope and evidence first. "
+            f"Use up to {limit} concurrent workers within host limits, no recursive delegation. "
+            "Prefer a lightweight capable model for routine extraction, a vision-capable model for images "
+            "and a model up to the parent's tier for complex work. Request concise findings with paths, "
+            "line or page references and uncertainties. Verify material claims and integrate results yourself. "
+            "Honor requests to read directly. If delegation is unavailable, use bounded slices or local summaries."
+        )
+        if options["delegateModel"]:
+            mode_text += " Preferred model when available and suitable: " + options["delegateModel"] + "."
+    if mode != "normal" and options["codexEnabled"]:
+        mode_text += ("\nIf separately authorized by the user and already available, Codex may assist with "
+                      "independent subtasks. Share only the required scope and verify its results.")
     return f"{base_text}\n\n{mode_text}\n"
 
 

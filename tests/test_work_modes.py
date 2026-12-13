@@ -60,6 +60,43 @@ class WorkModesTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return proc.stdout
 
+    def test_damaged_state_falls_back_and_double_corruption_stops(self):
+        self.select()
+        self.state.write_text("{")
+        self.assertEqual(sm.apply_update("normal")["pluginSync"], "restored")
+        self.assertEqual(self.read(), self.initial)
+        self.select()
+        before = self.read()
+        self.state.unlink()
+        (self.data / ".mode_recovery.json").write_text("{}")
+        with self.assertRaises(ValueError):
+            sm.apply_update("normal")
+        self.assertEqual(self.read(), before)
+
+    def test_panel_settings_privacy_and_hook_update(self):
+        caps = {"extensions": {"io.modelcontextprotocol/ui": {}, "com.google.antigravity/ui": {}}}
+        calls = [{"method": "initialize", "params": {"capabilities": caps}}]
+        requests = [None, {"compactThreshold": True}, {"archiveDir": r"..\unsafe"},
+                    {"delegateModel": "flash", "compactThreshold": 187000}, None]
+        for prefs in requests:
+            calls.append({"method": "tools/call", "params": {
+                "name": "app_get_mode_status" if prefs is None else "app_set_mode",
+                "arguments": {} if prefs is None else {"preferences": prefs}}})
+        data = "".join(json.dumps(dict(c, id=i+1, jsonrpc="2.0")) + "\n" for i,c in enumerate(calls))
+        replies = [json.loads(line)["result"] for line in
+                   self.child("mode_mcp_server.py", stdin=data).splitlines()]
+        start = replies[1]["structuredContent"]["preferences"]
+        for option in ("compactEnabled", "archiveEnabled", "codexEnabled"):
+            self.assertFalse(start[option])
+        self.assertTrue(replies[2]["isError"])
+        self.assertTrue(replies[3]["isError"])
+        last = replies[-1]["structuredContent"]
+        self.assertEqual(last["preferences"]["compactThreshold"], 187000)
+        self.assertIn("flash", last["activeRulesPreview"])
+        self.assertIn("subagents", last["activeRulesPreview"])
+        self.assertEqual(self.read(), self.initial)
+        self.assertFalse((self.data / "exports").exists())
+
     def test_opt_in_and_restore(self):
         self.assertFalse(sm.load_state()["managePlugins"])
         self.assertEqual(sm.load_lite_plugins(), [])
@@ -154,11 +191,11 @@ class WorkModesTest(unittest.TestCase):
     def test_mcp_desktop_and_plain_clients(self):
         caps = {"extensions":{"io.modelcontextprotocol/ui":{}, "com.google.antigravity/ui":{}}}
         app = self.mcp(caps)
-        self.assertEqual(app[0]["serverInfo"]["version"], "2.0.1")
+        self.assertEqual(app[0]["serverInfo"]["version"], "2.1.0")
         self.assertEqual(len(app[1]["tools"]), 4)
         self.assertIn("id=\"card-lite\"", app[2]["contents"][0]["text"])
         self.assertEqual(app[3]["structuredContent"]["mode"], "normal")
-        self.assertEqual(app[4]["structuredContent"]["serverVersion"], "2.0.1")
+        self.assertEqual(app[4]["structuredContent"]["serverVersion"], "2.1.0")
         plain = self.mcp({})
         self.assertEqual(len(plain[1]["tools"]), 1)
         self.assertTrue(plain[3]["isError"])

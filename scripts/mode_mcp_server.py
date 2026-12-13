@@ -16,6 +16,7 @@ SERVER_VERSION = json.loads((PLUGIN_DIR / "plugin.json").read_bytes())["version"
 HOST_HAS_MODE_PANEL = False
 
 sys.path.insert(0, str(SCRIPT_DIR))
+import preferences
 import switch_mode as sm  # noqa: E402
 
 TOOLS = [
@@ -60,6 +61,7 @@ TOOLS = [
             "properties": {
                 "mode": {"type": "string", "enum": ["normal", "efficient", "lite"]},
                 "managePlugins": {"type": "boolean"},
+                "preferences": preferences.SCHEMA,
                 "litePlugins": {
                     "type": "array",
                     "items": {"type": "string"},
@@ -102,6 +104,15 @@ RESOURCES = [
 def enrich_payload(payload: dict[str, Any]) -> dict[str, Any]:
     payload["installedPlugins"] = sm.list_installed_plugins()
     payload["serverVersion"] = SERVER_VERSION
+    payload["preferences"] = preferences.load()
+    payload["archiveDefault"] = str(sm.DATA_DIR / "exports")
+    payload["lastHookError"] = sm.read_json(sm.DATA_DIR / ".hook_error.json", {})
+    if payload["preferences"]["compactEnabled"]:
+        try:
+            import auto_compact
+            payload["compactLast"] = auto_compact.last()
+        except Exception as exc:
+            preferences.report("compact", exc)
     payload["activeRulesPreview"] = sm.rules_text(payload["mode"])
     return payload
 
@@ -133,6 +144,9 @@ def handle_tool_call(name: str, arguments: Any) -> dict[str, Any]:
             }
 
         if name == "app_set_mode":
+            if set(arguments) == {"preferences"}:
+                preferences.save(arguments["preferences"])
+                return handle_tool_call("app_get_mode_status", {})
             allowed_keys = {"mode", "managePlugins", "litePlugins"}
             unknown = set(arguments.keys()) - allowed_keys
             if unknown:
@@ -251,7 +265,7 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
                         "resources": {"subscribe": False, "listChanged": False},
                     },
                     "serverInfo": {
-                        "name": "personal-preferences-mode",
+                        "name": "agy-work-modes",
                         "version": SERVER_VERSION,
                     },
                 },

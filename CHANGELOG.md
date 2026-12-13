@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 · Windows · 2026-12-13
+
+- Added task-aware subagent guidance, preferred model settings and read routing with a direct-read override.
+- Added context warnings, repeated interruption notices and a second recovery snapshot for plugin switching.
+- Added opt-in local Markdown archives, external collaboration guidance and experimental threshold-based native compaction.
+- Added Windows CI and isolation tests for settings, privacy, concurrency and hook behavior.
+
 ## 2.0.1 · Windows preview · 2026-12-06
 
 - Three work profiles in the Antigravity MCP App panel.

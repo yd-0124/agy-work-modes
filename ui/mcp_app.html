@@ -403,6 +403,17 @@
     min-height: 18px;
   }
   .toast.err { color: var(--status-err); }
+
+  #options { display:grid; gap:14px; padding-top:14px; }
+  #options .group { display:grid; gap:7px; min-width:0; }
+  #options .group + .group { border-top:1px solid var(--border-primary); padding-top:12px; }
+  #options label { display:flex; gap:8px; align-items:center; font-size:13px; font-weight:600; }
+  #options input[type=checkbox] { accent-color:var(--current-accent); width:16px; height:16px; margin:0; }
+  #options input:not([type=checkbox]) { min-width:0; width:100%; padding:7px 9px; border:1px solid var(--border-primary); border-radius:6px; color:inherit; background:var(--bg-secondary); font:inherit; font-size:13px; }
+  #options .panel-sub { overflow-wrap:anywhere; }
+  #options footer { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+  #saveOptions { padding:7px 14px; background:var(--current-accent-bg); color:var(--current-accent); }
+  #saveStatus { font-size:12px; }
 </style>
 </head>
 <body>
@@ -449,7 +460,7 @@
         <span class="card-name">高效模式</span>
         <span class="card-tag">推荐默认</span>
       </div>
-      <p class="card-desc">先定位范围，合并相关读取和检查，保留必要的核验。</p>
+      <p class="card-desc">合并读取，按需委派子智能体，减少冗余 Token 并保留必要核验。</p>
       <ul class="card-bullets">
         <li>优先完成范围内的改动</li>
         <li>按改动影响安排检查</li>
@@ -488,6 +499,41 @@
       <span id="pluginStatus">插件状态：待同步</span>
       <span>规则下轮热生效 · 插件开关新开会话或重启后生效</span>
     </div>
+  </div>
+
+  <div class="panel">
+    <details id="featureDetails">
+      <summary>子智能体、上下文与本地归档</summary>
+      <form id="options">
+        <div class="group">
+          <label><input type="checkbox" name="offloadEnabled">智能读取与子智能体分工</label>
+          <div class="panel-sub">高效和轻量化模式下，大文件优先分段读取，批量审图可委派子智能体。主会话核对证据并整合结果。说“直接读取”可临时放行。</div>
+          <label for="modelId">偏好模型标识（可选）</label>
+          <input name="delegateModel" id="modelId" maxlength="80" placeholder="留空，由 AGY 按任务和可用模型选择">
+          <label><input type="checkbox" name="codexEnabled">允许建议使用已配置的 Codex 协作</label>
+          <div class="panel-sub">仅添加工作指引。具体委派仍需用户授权和可用工具。</div>
+        </div>
+        <div class="group">
+          <label><input type="checkbox" name="healthEnabled">上下文预警与连续失败提醒</label>
+          <label><input type="checkbox" name="compactEnabled">自动压缩（实验性）</label>
+          <div class="panel-sub">使用 AGY 本地调试接口，仅在对应会话可见、空闲且无草稿时尝试 /compact。可能消耗模型额度。</div>
+          <label for="limit">触发阈值（Token）</label>
+          <input type="number" name="compactThreshold" id="limit" required min="10000" max="2000000" step="1">
+          <div class="panel-sub" id="lastCompact"></div>
+        </div>
+        <div class="group">
+          <label><input type="checkbox" name="archiveEnabled">在本机归档主会话</label>
+          <div class="panel-sub">启用后会把用户与助手的对话明文写入 Markdown。关闭后停止新导出，已保存的文件仍保留。</div>
+          <label for="folder">本地归档目录（可选）</label>
+          <input name="archiveDir" id="folder" placeholder="留空使用插件数据目录">
+          <div id="defaultPath" class="panel-sub"></div>
+        </div>
+        <footer>
+          <button id="saveOptions" type="submit" class="btn-ghost">保存设置</button>
+          <span id="saveStatus" role="status"></span>
+        </footer>
+      </form>
+    </details>
   </div>
 
   <div class="panel">
@@ -544,6 +590,28 @@
   const elRefresh = document.getElementById('refreshBtn');
   const elResetPlugins = document.getElementById('resetPluginsBtn');
 
+  const options = document.getElementById('options');
+  const saveStatus = document.getElementById('saveStatus');
+  let dirty = false;
+  options.addEventListener('input', () => { dirty = true; saveStatus.textContent = '尚未保存'; });
+  options.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || !currentState.preferences) return;
+    const preferences = {};
+    for (const field of options.querySelectorAll('input')) {
+      preferences[field.name] = field.type === 'checkbox' ? field.checked :
+        field.type === 'number' ? field.valueAsNumber : field.value.trim();
+    }
+    setBusy(true);
+    try {
+      const res = await callServerTool('app_set_mode', {preferences});
+      if (!res?.structuredContent?.preferences) throw Error('请刷新 MCP 服务后重试');
+      dirty = false;
+      render(res.structuredContent);
+      saveStatus.textContent = '设置已保存';
+    } catch (err) { saveStatus.textContent = err.message; }
+    finally { setBusy(false); }
+  });
   function setToast(text, isError) {
     elToast.textContent = text || '';
     elToast.classList.toggle('err', Boolean(isError));
@@ -551,6 +619,7 @@
 
   function setBusy(flag) {
     busy = Boolean(flag);
+    for (const field of options.elements) field.disabled = busy;
     elSlider.disabled = busy;
     elToggle.disabled = busy;
     elRefresh.disabled = busy;
@@ -637,7 +706,7 @@
         text: '插件状态：未找到 config.json' + detail
       };
     }
-    if (code === 'config_conflict' || code === 'recovery_pending') {
+    if (code === 'config_conflict' || code === 'recovery_pending' || code === 'snapshot_recovered') {
       return {
         cls: 'status-pill-warn',
         text: '插件状态：' + st.pluginError
@@ -664,6 +733,7 @@
   function renderDiagnostics(st) {
     const d = st.diagnostics || {};
     const rows = [
+      ['最近钩子异常', st.lastHookError?.source ? st.lastHookError.source + ' · ' + st.lastHookError.error : '暂无记录'],
       ['服务端版本', st.serverVersion || '-'],
       ['最后更新', st.updatedAt || '-'],
       ['Python 版本', d.pythonVersion || '-'],
@@ -736,6 +806,15 @@
       elChips.appendChild(btn);
     }
 
+    if (currentState.preferences && !dirty) {
+      for (const field of options.querySelectorAll('input')) {
+        const value = currentState.preferences[field.name];
+        if (field.type === 'checkbox') field.checked = value === true;
+        else field.value = value ?? '';
+      }
+    }
+    document.getElementById('defaultPath').textContent = '默认目录：' + (currentState.archiveDefault || '插件数据目录下的 exports');
+    document.getElementById('lastCompact').textContent = st.compactLast || '';
     renderDiagnostics(currentState);
 
     if (toastText !== undefined) {
@@ -883,7 +962,7 @@
   async function init() {
     try {
       const initRes = await callRpc('ui/initialize', {
-        appInfo: { name: 'AGY Work Modes', version: '2.0.1' },
+        appInfo: { name: 'AGY Work Modes', version: '2.1.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26'
       });

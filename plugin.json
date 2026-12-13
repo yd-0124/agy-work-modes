@@ -2,9 +2,12 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-work-modes",
   "displayName": "AGY Work Modes",
-  "version": "2.0.1",
-  "description": "Switch between three work styles in Antigravity Desktop on Windows. Optionally pause selected plugins in Lite mode and restore their prior settings when switching back.",
+  "version": "2.1.0",
+  "description": "高效模式通过按需读取和子智能体分工，减少主会话中的冗余 Token，保留必要核验。支持三档切换、上下文预警及可选的插件暂停与恢复。Windows / Antigravity Desktop.",
   "logo": "assets/icon.svg",
-  "author": { "name": "yd-0124", "url": "https://github.com/yd-0124" },
+  "author": {
+    "name": "yd-0124",
+    "url": "https://github.com/yd-0124"
+  },
   "repository": "https://github.com/yd-0124/agy-work-modes"
 }
